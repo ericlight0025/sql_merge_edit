@@ -1,5 +1,14 @@
 # SQL Merge Tool
 
+![Python 3](https://img.shields.io/badge/Python-3-3776AB?logo=python&logoColor=white)
+![SQL 解析 sqlglot](https://img.shields.io/badge/SQL%20%E8%A7%A3%E6%9E%90-sqlglot-8A2BE2)
+![驗證 SQLite](https://img.shields.io/badge/%E9%A9%97%E8%AD%89-SQLite-003B57?logo=sqlite&logoColor=white)
+![GUI Tkinter](https://img.shields.io/badge/GUI-Tkinter-1f6feb)
+![測試 unittest](https://img.shields.io/badge/%E6%B8%AC%E8%A9%A6-unittest-brightgreen)
+![License PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/License-PolyForm%20Noncommercial%201.0.0-orange)
+
+**技術標籤：** `Python 3` `sqlglot` `SQLite 語法驗證` `Tkinter` `WITH／CTE 合併` `LEFT JOIN 組合` `Mermaid 流程圖` `unittest` `PolyForm Noncommercial 1.0.0`
+
 將多支含 `WITH`/CTE 的 `.sql` 合併成單一 SQL，支援 LEFT JOIN 組合與 SQLite 語法驗證。
 
 ---
