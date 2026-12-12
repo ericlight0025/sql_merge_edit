@@ -69,3 +69,25 @@ class ExcelConfigServiceTestCase(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class XlsxMemberLimitTestCase(unittest.TestCase):
+    def _make(self, content: bytes) -> Path:
+        import tempfile
+        from zipfile import ZipFile
+        path = Path(tempfile.mkdtemp()) / "bad.xlsx"
+        with ZipFile(path, "w") as archive:
+            archive.writestr("xl/worksheets/sheet1.xml", content)
+        return path
+
+    def test_rejects_doctype(self) -> None:
+        bomb = b'<?xml version="1.0"?><!DOCTYPE x [<!ENTITY a "aaaa">]><worksheet/>'
+        with self.assertRaisesRegex(ValueError, "DOCTYPE"):
+            import_join_conditions_from_excel(self._make(bomb))
+
+    def test_rejects_oversized_member(self) -> None:
+        from unittest.mock import patch
+        from sqlmerge_tool.services import excel_config_service as svc
+        with patch.object(svc, "MAX_XLSX_MEMBER_BYTES", 10):
+            with self.assertRaisesRegex(ValueError, "過大"):
+                import_join_conditions_from_excel(self._make(b"<worksheet>" + b" " * 100 + b"</worksheet>"))
