@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 from sqlmerge_tool.models import JoinCondition, JoinSpec, MergeSpec, OutputColumnSpec
@@ -13,6 +14,20 @@ try:
 except ImportError:  # pragma: no cover - optional dependency
     sqlglot = None
     ParseError = Exception
+
+
+# 允許的欄位名稱：一般識別字（含中文等 Unicode 字母）或雙引號包起來的識別字。
+# 欄位名稱會原樣拼進產生的 SQL，所以不能接受空白、括號、分號、註解等字元。
+_SAFE_COLUMN_RE = re.compile(r'^(?:[^\W\d]\w*|"(?:[^"]|"")+")$')
+
+
+def ensure_safe_column_name(value: str, label: str) -> None:
+    """確認欄位名稱只能是單一識別字，避免 Excel/JSON 設定夾帶任意 SQL。"""
+    if not _SAFE_COLUMN_RE.fullmatch(value.strip()):
+        raise ValueError(
+            f"{label}「{value}」不是合法的欄位名稱："
+            "只能是英數字、底線或中文組成的識別字，或用雙引號包起來的名稱。"
+        )
 
 
 class SqlValidationError(Exception):
@@ -119,6 +134,8 @@ def validate_merge_spec(spec: MergeSpec, sql_paths: list[Path]) -> None:
         for condition in join.conditions:
             if not condition.main_column.strip() or not condition.other_column.strip():
                 raise ValueError(f"{join.sql_file} 的 join 欄位不可為空白。")
+            ensure_safe_column_name(condition.main_column, f"{join.sql_file} 的主 SQL join 欄位")
+            ensure_safe_column_name(condition.other_column, f"{join.sql_file} 的 join 欄位")
 
     if spec.output_columns:
         if not any(column.enabled for column in spec.output_columns):
@@ -128,6 +145,7 @@ def validate_merge_spec(spec: MergeSpec, sql_paths: list[Path]) -> None:
                 raise ValueError(f"輸出欄位來源 SQL 不在已選檔案內: {column.source_sql}")
             if not column.column_name.strip():
                 raise ValueError("輸出欄位名稱不可為空白。")
+            ensure_safe_column_name(column.column_name, f"{column.source_sql} 的輸出欄位")
 
 
 def validate_columns_against_schema(

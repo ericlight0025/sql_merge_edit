@@ -98,6 +98,58 @@ class SqlMergeServiceTestCase(unittest.TestCase):
             merged_sql,
         )
 
+    def _multi_key_spec(self, main_column: str, other_column: str) -> MergeSpec:
+        return MergeSpec(
+            main_sql="policy_main.sql",
+            joins=[
+                JoinSpec(
+                    sql_file="claim_summary.sql",
+                    join_type="LEFT",
+                    conditions=[
+                        JoinCondition(main_column=main_column, other_column=other_column),
+                    ],
+                )
+            ],
+        )
+
+    def test_merge_sql_rejects_injected_join_column(self) -> None:
+        project_root = Path(__file__).resolve().parents[1]
+        sql_paths = sorted((project_root / "sample_data" / "sample_sql").glob("*.sql"))
+        for bad in (
+            "policy_id; DROP TABLE x; --",
+            "policy_id OR 1=1",
+            "policy_id)",
+            "policy_id /* x */",
+        ):
+            with self.subTest(bad=bad):
+                with self.assertRaises(ValueError):
+                    merge_sql_files(sql_paths, self._multi_key_spec(bad, "policy_id"))
+                with self.assertRaises(ValueError):
+                    merge_sql_files(sql_paths, self._multi_key_spec("policy_id", bad))
+
+    def test_merge_sql_rejects_injected_output_column(self) -> None:
+        project_root = Path(__file__).resolve().parents[1]
+        sql_paths = sorted((project_root / "sample_data" / "sample_sql").glob("*.sql"))
+        import dataclasses
+
+        spec = dataclasses.replace(self._multi_key_spec("policy_id", "policy_id"), output_columns=[
+            OutputColumnSpec(
+                source_sql="policy_main.sql",
+                column_name="policy_number, (SELECT 1) AS x",
+                enabled=True,
+                display_name="",
+            )
+        ])
+        with self.assertRaises(ValueError):
+            merge_sql_files(sql_paths, spec)
+
+    def test_merge_sql_accepts_unicode_and_quoted_column_names(self) -> None:
+        from sqlmerge_tool.services.validation_service import ensure_safe_column_name
+
+        for ok in ("policy_id", "客戶編號", '"policy id"', '"a""b"', " policy_id "):
+            with self.subTest(ok=ok):
+                ensure_safe_column_name(ok, "test")
+
 
 if __name__ == "__main__":
     unittest.main()
