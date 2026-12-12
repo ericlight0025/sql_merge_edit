@@ -158,10 +158,27 @@ def import_join_conditions_from_excel(excel_path: Path) -> list[JoinConditionExc
     return rows
 
 
+MAX_XLSX_MEMBER_BYTES = 20 * 1024 * 1024  # 設定檔不會這麼大；擋 ZIP 炸彈
+
+
+def _read_xlsx_member(archive: ZipFile, name: str) -> bytes:
+    """讀取 xlsx 內的 XML：限制解壓後大小，並拒絕 DOCTYPE（避免實體展開攻擊）。"""
+    info = archive.getinfo(name)
+    if info.file_size > MAX_XLSX_MEMBER_BYTES:
+        raise ValueError(f"Excel 內容過大（{name}）")
+    with archive.open(info) as handle:
+        data = handle.read(MAX_XLSX_MEMBER_BYTES + 1)
+    if len(data) > MAX_XLSX_MEMBER_BYTES:
+        raise ValueError(f"Excel 內容過大（{name}）")
+    if b"<!DOCTYPE" in data[:4096].upper():
+        raise ValueError(f"Excel 內容含不支援的 DOCTYPE（{name}）")
+    return data
+
+
 def _import_sheet_rows(excel_path: Path) -> list[dict[str, str]]:
     """讀取 sheet 內容為列字典。"""
     with ZipFile(excel_path, "r") as archive:
-        sheet_xml = archive.read("xl/worksheets/sheet1.xml")
+        sheet_xml = _read_xlsx_member(archive, "xl/worksheets/sheet1.xml")
         shared_strings = (
             _load_shared_strings(archive)
             if "xl/sharedStrings.xml" in archive.namelist()
@@ -319,7 +336,7 @@ def _extract_cell_value(cell: ET.Element, shared_strings: list[str]) -> str:
 
 
 def _load_shared_strings(archive: ZipFile) -> list[str]:
-    root = ET.fromstring(archive.read("xl/sharedStrings.xml"))
+    root = ET.fromstring(_read_xlsx_member(archive, "xl/sharedStrings.xml"))
     values: list[str] = []
     for item in root.findall(f"{{{MAIN_NS}}}si"):
         text_parts = [
