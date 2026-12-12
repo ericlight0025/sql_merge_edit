@@ -17,6 +17,12 @@ from sqlmerge_tool.services.sqlite_demo_service import (
 from sqlmerge_tool.services.validation_service import load_merge_spec
 
 
+import tempfile as _tempfile
+
+# 測試產物寫到暫存資料夾，不改動 repo 內追蹤的檔案。
+_ARTIFACTS = Path(_tempfile.mkdtemp(prefix="sqlmerge-tests-"))
+
+
 class SqliteDemoExecutionTestCase(unittest.TestCase):
     """驗證示範資料與合併結果。"""
 
@@ -25,7 +31,7 @@ class SqliteDemoExecutionTestCase(unittest.TestCase):
         sql_dir = project_root / "sample_data" / "sample_sql"
         spec_path = project_root / "sample_data" / "merge_spec.json"
 
-        db_path = project_root / "tests" / "_artifacts" / "demo.sqlite"
+        db_path = _ARTIFACTS / "demo.sqlite"
         seed_demo_database(db_path)
 
         policy_columns, policy_rows = execute_sql_file(
@@ -78,7 +84,7 @@ class SqliteDemoExecutionTestCase(unittest.TestCase):
         project_root = Path(__file__).resolve().parents[1]
         sql_dir = project_root / "sample_data" / "sample_sql"
 
-        db_path = project_root / "tests" / "_artifacts" / "demo.sqlite"
+        db_path = _ARTIFACTS / "demo.sqlite"
         seed_demo_database(db_path)
 
         for sql_path in sorted(sql_dir.glob("*.sql")):
@@ -95,7 +101,7 @@ class SqliteDemoExecutionTestCase(unittest.TestCase):
         sql_dir = project_root / "sample_data" / "sample_sql"
         spec_path = project_root / "sample_data" / "merge_spec_extended_recursive.json"
 
-        db_path = project_root / "tests" / "_artifacts" / "demo.sqlite"
+        db_path = _ARTIFACTS / "demo.sqlite"
         seed_demo_database(db_path)
 
         spec = load_merge_spec(spec_path)
@@ -136,7 +142,7 @@ class SqliteDemoExecutionTestCase(unittest.TestCase):
         project_root = Path(__file__).resolve().parents[1]
         sql_dir = project_root / "sample_data" / "sample_sql"
 
-        db_path = project_root / "tests" / "_artifacts" / "demo.sqlite"
+        db_path = _ARTIFACTS / "demo.sqlite"
         seed_demo_database(db_path)
 
         spec = MergeSpec(
@@ -171,7 +177,7 @@ class SqliteDemoExecutionTestCase(unittest.TestCase):
         """主 SQL 無 WITH、join SQL 有 WITH，合併後應可執行。"""
         project_root = Path(__file__).resolve().parents[1]
         sql_dir = project_root / "sample_data" / "sample_sql"
-        db_path = project_root / "tests" / "_artifacts" / "demo.sqlite"
+        db_path = _ARTIFACTS / "demo.sqlite"
         seed_demo_database(db_path)
 
         with TemporaryDirectory() as temp_dir:
@@ -217,7 +223,7 @@ class SqliteDemoExecutionTestCase(unittest.TestCase):
         """主 SQL 有 WITH、join SQL 無 WITH，合併後應可執行。"""
         project_root = Path(__file__).resolve().parents[1]
         sql_dir = project_root / "sample_data" / "sample_sql"
-        db_path = project_root / "tests" / "_artifacts" / "demo.sqlite"
+        db_path = _ARTIFACTS / "demo.sqlite"
         seed_demo_database(db_path)
 
         with TemporaryDirectory() as temp_dir:
@@ -262,7 +268,7 @@ class SqliteDemoExecutionTestCase(unittest.TestCase):
     def test_merge_both_without_with_can_execute(self) -> None:
         """主 SQL 與 join SQL 都無 WITH，合併後應可執行。"""
         project_root = Path(__file__).resolve().parents[1]
-        db_path = project_root / "tests" / "_artifacts" / "demo.sqlite"
+        db_path = _ARTIFACTS / "demo.sqlite"
         seed_demo_database(db_path)
 
         with TemporaryDirectory() as temp_dir:
