@@ -15,12 +15,18 @@ from sqlmerge_tool.services.excel_config_service import (
 )
 
 
+import tempfile as _tempfile
+
+# 測試產物寫到暫存資料夾，不改動 repo 內追蹤的檔案。
+_ARTIFACTS = Path(_tempfile.mkdtemp(prefix="sqlmerge-tests-"))
+
+
 class ExcelConfigServiceTestCase(unittest.TestCase):
     """驗證 xlsx round-trip。"""
 
     def test_export_and_import_output_columns_excel(self) -> None:
         project_root = Path(__file__).resolve().parents[1]
-        output_path = project_root / "tests" / "_artifacts" / "output_columns.xlsx"
+        output_path = _ARTIFACTS / "output_columns.xlsx"
         rows = [
             OutputColumnExcelRow(
                 source_sql="policy_main.sql",
@@ -45,7 +51,7 @@ class ExcelConfigServiceTestCase(unittest.TestCase):
 
     def test_export_and_import_join_conditions_excel(self) -> None:
         project_root = Path(__file__).resolve().parents[1]
-        output_path = project_root / "tests" / "_artifacts" / "join_conditions.xlsx"
+        output_path = _ARTIFACTS / "join_conditions.xlsx"
         rows = [
             JoinConditionExcelRow(
                 sql_file="risk_summary.sql",
